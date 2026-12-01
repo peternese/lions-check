@@ -1,0 +1,34 @@
+name: Losnummern prüfen
+
+on:
+  schedule:
+    # 06:00 UTC = 07:00 Uhr Berlin (Winterzeit), 1.–24. Dezember
+    - cron: "0 6 1-24 12 *"
+  workflow_dispatch: {}   # manuell über "Run workflow" startbar
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/check.py public
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deploy
+        uses: actions/deploy-pages@v4
